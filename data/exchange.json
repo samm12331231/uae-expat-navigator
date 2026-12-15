@@ -1,0 +1,362 @@
+{
+ "Albania": [
+  "national",
+  "",
+  "surrender",
+  "car+bike"
+ ],
+ "Armenia": [
+  "national",
+  "legalised",
+  "",
+  "car"
+ ],
+ "Australia": [
+  "national",
+  "",
+  "",
+  "all"
+ ],
+ "Austria": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Azerbaijan": [
+  "national",
+  "legalised",
+  "",
+  "car+bike"
+ ],
+ "Bahrain": [
+  "exception",
+  "",
+  "gcc",
+  "all"
+ ],
+ "Belarus": [
+  "national",
+  "",
+  "",
+  "car"
+ ],
+ "Belgium": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Britain": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Bulgaria": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Canada": [
+  "national",
+  "",
+  "",
+  "full"
+ ],
+ "Croatia": [
+  "national",
+  "",
+  "surrender",
+  "car+bike"
+ ],
+ "Cyprus": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Denmark": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Estonia": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Finland": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "France": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Germany": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Greece": [
+  "national",
+  "embassy",
+  "surrender",
+  "car"
+ ],
+ "Hong Kong": [
+  "any",
+  "legalised",
+  "",
+  "all"
+ ],
+ "Hungary": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Iceland": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Ireland": [
+  "national",
+  "",
+  "",
+  "all"
+ ],
+ "Israel": [
+  "national",
+  "legalised",
+  "",
+  "car+bike"
+ ],
+ "Italy": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Japan": [
+  "any",
+  "legalised",
+  "",
+  "all"
+ ],
+ "Kosovo": [
+  "national",
+  "",
+  "",
+  "car+bike"
+ ],
+ "Kuwait": [
+  "exception",
+  "",
+  "gcc",
+  "all"
+ ],
+ "Kyrgyzstan": [
+  "national",
+  "required",
+  "",
+  "car"
+ ],
+ "Latvia": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Lithuania": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Luxembourg": [
+  "national",
+  "legalised",
+  "surrender",
+  "car"
+ ],
+ "Malta": [
+  "national",
+  "legalised",
+  "surrender",
+  "car"
+ ],
+ "Moldova": [
+  "national",
+  "legalised",
+  "",
+  "car"
+ ],
+ "Montenegro": [
+  "national",
+  "legalised",
+  "",
+  "car"
+ ],
+ "Netherlands": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "New Zealand": [
+  "national",
+  "",
+  "",
+  "full"
+ ],
+ "North Macedonia": [
+  "national",
+  "",
+  "",
+  "car+bike"
+ ],
+ "Norway": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Oman": [
+  "exception",
+  "",
+  "gcc",
+  "all"
+ ],
+ "People's Republic of China": [
+  "national",
+  "legalised",
+  "",
+  "car"
+ ],
+ "Poland": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Portugal": [
+  "national",
+  "legalised",
+  "",
+  "car+bike"
+ ],
+ "Qatar": [
+  "exception",
+  "",
+  "gcc",
+  "all"
+ ],
+ "Republic of Kazakhstan": [
+  "national",
+  "legalised",
+  "",
+  "car"
+ ],
+ "Romania": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Saudi Arabia": [
+  "exception",
+  "",
+  "gcc",
+  "all"
+ ],
+ "Serbia": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "Slovakia": [
+  "national",
+  "legalised",
+  "surrender",
+  "car"
+ ],
+ "Slovenia": [
+  "national",
+  "legalised",
+  "surrender",
+  "car"
+ ],
+ "South Africa": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "South Korea": [
+  "national",
+  "legalised",
+  "",
+  "all"
+ ],
+ "Spain": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Sweden": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Switzerland": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Texas": [
+  "national",
+  "",
+  "",
+  "car"
+ ],
+ "Turkey": [
+  "any",
+  "embassy or consulate",
+  "",
+  "all"
+ ],
+ "Ukraine": [
+  "national",
+  "legalised",
+  "surrender",
+  "car+bike"
+ ],
+ "United States of America": [
+  "any",
+  "",
+  "",
+  "all"
+ ],
+ "Uzbekistan": [
+  "national",
+  "legalised",
+  "surrender",
+  "car"
+ ]
+}

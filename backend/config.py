@@ -23,3 +23,11 @@ AUTHORITY_MAP = {
 SOUTH_ASIAN_COUNTRIES = [
     "India", "Pakistan", "Philippines", "Bangladesh", "Sri Lanka", "Nepal"
 ]
+
+def source_authority(filename):
+    # The archived filenames for renewals and status changes have swapped prefixes.
+    if filename.startswith("GDRFA_renewal_residency"):
+        return AUTHORITY_MAP["ICP"]
+    if filename == "ICP_visa_status_change.pdf":
+        return AUTHORITY_MAP["GDRFA"]
+    return AUTHORITY_MAP.get(filename.split("_")[0], "Unknown")

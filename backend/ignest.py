@@ -6,7 +6,7 @@ from langchain_chroma import Chroma
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import pymupdf4llm
 
-from backend.config import AUTHORITY_MAP, CHROMA_PATH, EMBEDDING_MODEL, SOURCE_DIR
+from backend.config import source_authority, CHROMA_PATH, EMBEDDING_MODEL, SOURCE_DIR
 
 load_dotenv()
 
@@ -32,10 +32,7 @@ def ingest_docs():
             md_text = pymupdf4llm.to_markdown(path)
             chunks = splitter.create_documents([md_text])
 
-            authority = next(
-                (v for k, v in AUTHORITY_MAP.items() if k in file.upper()),
-                "Unknown"
-            )
+            authority = source_authority(file)
 
             for chunk in chunks:
                 chunk.metadata.update({
