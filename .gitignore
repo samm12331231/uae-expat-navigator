@@ -7,3 +7,7 @@ __pycache__/
 .pytest_cache/
 
 data/*.sqlite*
+
+ui/node_modules/
+
+data/e5/

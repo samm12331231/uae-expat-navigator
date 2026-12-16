@@ -1,5 +1,5 @@
 'use strict';
-const voice=(()=>{
+export const voice=(()=>{
  const by=id=>document.getElementById(id);
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const audio=new Audio();
@@ -51,7 +51,7 @@ const voice=(()=>{
    audio.onerror=null;
    if(!window.speechSynthesis)return fail('Playback unavailable. Try Listen again.');
    const line=new SpeechSynthesisUtterance(data.answer.replace(/\[\d+\]/g,''));
-   line.lang='en-US';line.onend=done;
+   line.lang=/[\u0600-\u06ff]/.test(data.answer)?'ar-AE':'en-US';line.onend=done;
    line.onerror=()=>{if(seq===id)fail('Tap Listen to retry playback.')};
    notice('Speaking · Device voice');speechSynthesis.speak(line);
   };
@@ -67,11 +67,11 @@ const voice=(()=>{
    if(id===seq)audio.onerror=fallback;
   }catch{fallback()}
  }
- window.addEventListener('DOMContentLoaded',()=>{
+ function bind(){
   by('talk').onclick=()=>{
    if(enabled)return end();
    if(!Recognition)return notice('Use Chrome or Safari for voice chat. Listen is still available.');
-   if(by('send').textContent==='Stop')return notice('Wait for the current answer first.');
+   if(by('send').ariaLabel==='Stop')return notice('Wait for the current answer first.');
    by('consent').showModal();
   };
   by('cancelVoice').onclick=()=>by('consent').close();
@@ -80,8 +80,8 @@ const voice=(()=>{
    by('talkLabel').textContent='End voice';by('talk').setAttribute('aria-pressed','true');
    listen();
   };
+ }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)end()});
   window.addEventListener('pagehide',end);
- });
- return {pause,end,play,get enabled(){return enabled}};
+ return {bind,pause,end,play,get enabled(){return enabled}};
 })();

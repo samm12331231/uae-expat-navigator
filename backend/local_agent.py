@@ -12,6 +12,30 @@ from urllib.request import Request, urlopen
 
 from backend.security import RULES, sensitive, reserve, provider_open
 from backend.evidence import NO_EVIDENCE
+from backend.events import emit
+from pydantic_core import from_json
+
+def read_stream(reply):
+    content=""
+    published=0
+    for line in reply:
+        if not line.startswith(b"data: "):continue
+        if line.strip()==b"data: [DONE]":break
+        delta=json.loads(line[6:])["choices"][0]["delta"]
+        content+=delta.get("content") or ""
+        try:
+            draft=from_json(content,allow_partial="trailing-strings")
+        except ValueError:
+            continue
+        if not isinstance(draft,dict) or not isinstance(draft.get("answer"),str):continue
+        text=draft["answer"]
+        boundary=list(re.finditer(r"[.!?؟]\s+",text))
+        if boundary and boundary[-1].end()>published and not sensitive(text):
+            end=boundary[-1].end()
+            emit.get()(text[published:end])
+            published=end
+    return json.loads(content)
+
 
 STOP = set("me i and the an a is how can do what for with are my in to of uae need does it on you please about which from get".split())
 ALIASES = dict(license="licence", documents="requirements", cost="fees", remote="virtual",
@@ -22,18 +46,26 @@ def terms(text):
     return {ALIASES.get(w, w) for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP}
 
 
-def openai(payload):
+def openai(payload,provider="openai"):
     config = Path.home()/".config/uae-expat-navigator/voice.env"
     key = os.getenv("OPENAI_API_KEY") or dotenv_values(config,interpolate=False).get("OPENAI_API_KEY")
-    if not key or not reserve('openai'):
+    url="https://api.openai.com/v1/chat/completions"
+    model=os.getenv("OPENAI_MODEL","gpt-4.1-mini")
+    if provider=="groq":
+        key=os.getenv("GROQ_API_KEY")
+        model=os.getenv("GROQ_MODEL","llama-3.3-70b-versatile")
+        url="https://api.groq.com/openai/v1/chat/completions"
+    if not key or not reserve(provider):
         return
-    data=dict(model=os.getenv("OPENAI_MODEL","gpt-4.1-mini"),store=False,
+    data=dict(model=model,stream=bool(emit.get()),
               max_completion_tokens=320,temperature=0,response_format={"type":"json_object"},
               messages=[dict(role="system",content=payload["system"]+' Return a JSON object with answer (string) and source (integer).'),
                         dict(role="user",content=payload["prompt"])])
-    req=Request("https://api.openai.com/v1/chat/completions",data=json.dumps(data).encode(),
+    if provider=="openai":data["store"]=False
+    req=Request(url,data=json.dumps(data).encode(),
                 headers={"Content-Type":"application/json","Authorization":"Bearer "+key.strip()})
     with provider_open(req,timeout=9) as reply:
+        if data["stream"]:return read_stream(reply)
         return json.loads(json.load(reply)["choices"][0]["message"]["content"])
 
 
@@ -46,7 +78,9 @@ def get_agent():
 
     @functools.lru_cache(64)
     def cached(question, history, revision, hour):
-        direct=guide(question)
+        current = question.split("Current question: ")[-1]
+        arabic = bool(re.search(r"[\u0600-\u06ff]", current))
+        direct = None if arabic else guide(question)
         if direct:return direct
         prev,_,current=question.rpartition("Current question: ")
         topic=prev.removeprefix("Previous topic: ").strip().replace("_"," ")
@@ -55,17 +89,24 @@ def get_agent():
             query=topic+" "+current
         context=json.dumps(dict(earlier_questions=history,question=question),ensure_ascii=False)
         domain=r'visa|permit|licen[cs]e|driving|residen|golden chance|mohre|gdrfa|emirates id|\brta\b|labou?r|immigration|employment|work in (?:the )?uae|sponsor|freelanc|passport|road test'
-        relevant=re.search(domain,question.lower()) or (history and re.search(domain," ".join(history).lower()))
-        if relevant and (topic=="official" or topic.startswith("driving ") or re.search(r'golden (visa|residen)|licen[cs]e|driving|latest|renew|updated|202[67]|grace|cancel|salary|minimum|fee|cost|price|fine|part.time|free.?zone|student.*work|freelanc|new rule|work permit|eligible|qualif',query.lower())):
+        relevant=bool(re.search("تأشيرة|إقامة|رخصة|تصريح|العمل|قيادة|ذهبية",current)) or re.search(domain,question.lower()) or (history and re.search(domain," ".join(history).lower()))
+        if relevant and (re.search("رسوم|سعر|تجديد|رخصة|ذهبية|تحديث",current) or topic=="official" or topic.startswith("driving ") or re.search(r'golden (visa|residen)|licen[cs]e|driving|latest|renew|updated|202[67]|grace|cancel|salary|minimum|fee|cost|price|fine|part.time|free.?zone|student.*work|freelanc|new rule|work permit|eligible|qualif',query.lower())):
             live=lookup(context)
             if live:return live
-            return dict(answer="I couldn’t verify the current rule. Please check the issuing authority before paying or applying.",source_documents=[],tool_calls={},topic='official')
+            if not os.getenv("GROQ_API_KEY") and not os.getenv("NAVIGATOR_FREE"):
+                return dict(answer="I couldn’t verify the current rule. Please check the issuing authority before paying or applying.",source_documents=[],tool_calls={},topic='official')
         docs = [d for d in search(query.lower()) if not sensitive(d["excerpt"])]
         if not docs:
             if relevant:
                 live=lookup(context)
                 if live:return live
             return dict(answer=NO_EVIDENCE,source_documents=[],tool_calls={})
+        if len(docs)>1 and docs[0]["score"]-docs[1]["score"]<0.005:
+            key=os.getenv("COHERE_API_KEY")
+            if key and reserve("cohere"):
+                from backend.evaluate import rerank
+                try:docs=rerank(key,current,docs)
+                except (OSError,ValueError,KeyError,IndexError):pass
         docs=docs[:4]
         evidence = "\n".join(f"[{i}] {d['source']} p.{d['page']} {d['excerpt'][:2600]}"
                              for i,d in enumerate(docs))
@@ -91,6 +132,13 @@ answer first, then a numbered list if needed. No markdown headings or preamble."
                 return selected
         except (OSError,ValueError,KeyError,IndexError,TypeError):
             pass
+        if os.getenv("GROQ_API_KEY"):
+            try:
+                result=openai(payload,"groq")
+                if result:return grounded(result,docs)
+            except (OSError,ValueError,KeyError,IndexError,TypeError):pass
+        if os.getenv("NAVIGATOR_FREE"):
+            return dict(answer="I found a related document. Open the passage below to check the exact requirements. [1]",source_documents=docs[:1],tool_calls={})
         port = int(os.getenv("OLLAMA_PORT","11434"))
         req = Request(f"http://127.0.0.1:{port}/api/generate",data=json.dumps(payload).encode(),
                       headers={"Content-Type":"application/json"})

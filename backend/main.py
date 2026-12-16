@@ -1,7 +1,10 @@
 import asyncio
 import hashlib,json
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from backend.events import stream,count
+from backend.actions import procedure,destinations,PORTALS
+from typing import Literal
 from backend.security import LOG, REFUSAL, sensitive, safe_result
 import os
 from fastapi import FastAPI, HTTPException
@@ -35,7 +38,7 @@ async def invalid_request(request,exc):
     return JSONResponse({"detail":"Invalid request."},status_code=422)
 
 REVIEWED=json.loads((Path(__file__).resolve().parents[1]/'data/reviewed.json').read_text())
-TOPICS={'driving '+name.lower() for name in ORIGINS}|{'official'}|{name[:-4] for name in REVIEWED}|{'driving india','driving golden chance','driving exchange'}
+TOPICS={"service "+k for k in PORTALS}|{'driving '+name.lower() for name in ORIGINS}|{'official'}|{name[:-4] for name in REVIEWED}|{'driving india','driving golden chance','driving exchange'}
 DENIED=dict(answer=REFUSAL,sources=[],tool_calls={},audio_id="",topic="")
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
@@ -61,6 +64,7 @@ class AskResponse(BaseModel):
     tool_calls: dict
     audio_id: str
     topic: str = ""
+    actions: list = Field(default_factory=list)
 
 
 @app.post("/ask", response_model=AskResponse)
@@ -72,14 +76,26 @@ async def ask(req: AskRequest):
         req.previous=""
     try:
         question = f"Previous topic: {req.previous}\nCurrent question: {req.question}" if req.previous else req.question
-        result = await asyncio.to_thread(app.state.agent, question, *([req.history] if req.history else []))
+        result = procedure(req.question,req.previous) or await asyncio.to_thread(app.state.agent, question, *([req.history] if req.history else []))
         out=safe_result(result)
         if not out:
             return DENIED
-        return dict(**out,audio_id=remember(out["answer"]),tool_calls={})
+        if not out["sources"]:
+            await asyncio.to_thread(count,"zero_sources")
+        return dict(**out,actions=destinations(req.question,req.previous,result),audio_id=remember(out["answer"]),tool_calls={})
     except Exception as exc:
         raise HTTPException(status_code=500, detail="The assistant is unavailable.") from exc
 
+
+@app.post("/ask/stream")
+async def streamed(req:AskRequest):
+    return StreamingResponse(stream(req,ask),media_type="text/event-stream",
+                             headers={"x-vercel-ai-ui-message-stream":"v1","X-Accel-Buffering":"no","Cache-Control":"no-cache"})
+
+@app.post("/feedback")
+def feedback(event:Literal["up","down","citation","action"]):
+    count(event)
+    return {"ok":True}
 
 @app.get("/health")
 async def health():

@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@assistant-ui/react": "^0.15.40",
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "scripts": {
+    "build": "tailwindcss -i style.css -o ../frontend/style.css --minify && esbuild main.jsx --bundle --minify --legal-comments=inline --outfile=../frontend/app.js"
+  }
+}

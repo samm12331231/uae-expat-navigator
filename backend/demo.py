@@ -8,11 +8,12 @@ from fastapi import FastAPI, Request, Response
 from backend.main import app as navigator
 from backend.security import LOG
 
-token=os.environ["NAVIGATOR_DEMO_PATH"]
-if not re.fullmatch(r'[A-Za-z0-9_-]{22,}',token) or os.getenv('NAVIGATOR_MODE','local')!='local':
+token=os.getenv("NAVIGATOR_DEMO_PATH","")
+public=not token and os.getenv("NAVIGATOR_FREE")=="1"
+if (not public and not re.fullmatch(r'[A-Za-z0-9_-]{22,}',token)) or os.getenv('NAVIGATOR_MODE','local')!='local':
     raise RuntimeError('Use a private random invite and local retrieval.')
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=navigator.router.lifespan_context)
-calls={'ask':deque(),'speech':deque()}
+calls={'ask':deque(),'speech':deque(),'feedback':deque()}
 busy=set()
 
 def allowed(kind,client,now):
@@ -29,10 +30,12 @@ def allowed(kind,client,now):
 @app.middleware("http")
 async def limits(request: Request, call_next):
     invite,sep,route=request.url.path[1:].partition('/')
-    if not sep or not hmac.compare_digest(invite.encode(),token.encode()):
+    if public:
+        route=request.url.path[1:]
+    elif not sep or not hmac.compare_digest(invite.encode(),token.encode()):
         return Response(status_code=404)
     kind=route.split('/')[0]
-    if route not in {"","index.html","style.css","app.js","voice.js","creek.svg","health","ask"} and not re.fullmatch(r'documents/[a-zA-Z0-9_]+\.pdf|speech/[a-zA-Z0-9_-]{32}',route):
+    if route not in {"","index.html","style.css","app.js","voice.js","creek.svg","health","ask","ask/stream","feedback"} and not re.fullmatch(r'documents/[a-zA-Z0-9_]+\.pdf|speech/[a-zA-Z0-9_-]{32}',route):
         return Response(status_code=404)
     if kind in calls:
         if request.method!='POST':
@@ -42,7 +45,7 @@ async def limits(request: Request, call_next):
         size=request.headers.get('content-length','')
         if not re.fullmatch('[0-9]{1,4}',size) or int(size)>5000:
             return Response(status_code=413)
-        client=request.headers.get('cf-connecting-ip') or request.client.host
+        client=request.client.host if public else request.headers.get('cf-connecting-ip') or request.client.host
         if kind in busy or not allowed(kind,client,time.monotonic()):
             LOG.warning("navigator block=rate")
             return Response(status_code=429,headers={'Retry-After':'60'})

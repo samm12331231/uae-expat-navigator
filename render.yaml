@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: uae-expat-navigator
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeployTrigger: "off"

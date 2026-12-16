@@ -4,31 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>UAE Expat Navigator · Ask about UAE services</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="voice.js"></script><script defer src="app.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
-<header><a href="./index.html" class="brand"><svg viewBox="0 0 40 40" width="38" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#123f38"/><path fill="#ffb277" d="M29 8 23 23 10 31 17 16Z"/><path fill="white" d="M29 8 23 23 17 16Z"/></svg>UAE Expat Navigator</a>
-<button id="new">＋ New chat</button></header>
-<main>
-<section id="intro">
-<img src="creek.svg" alt="">
-<div><small>YOUR GUIDE TO UAE SERVICES</small>
-<h1>What can I help<br>you <em>with?</em></h1>
-<p>Ask about a visa, work permit or driving licence. I’ll show you where the answer comes from.</p></div>
-</section>
-<section id="chat" aria-live="polite" aria-label="Conversation"></section>
-<form id="composer">
-<textarea rows="2" id="q" aria-label="Message" maxlength="380" placeholder="Ask a question about life in the UAE…" required></textarea>
-<div class="controls"><span id="status">Connecting…</span><button type="button" id="talk" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="talkLabel">Voice chat</span></button><button id="send">Ask <span>↑</span></button></div>
-<div id="notice" role="status" hidden></div>
-</form>
-<dialog id="consent"><h2>Talk to Navigator</h2><p>Ask a question, pause, then listen. The microphone restarts after each answer until you end voice chat.</p><p>Your browser may send speech to its recognition service. The transcript goes to this demo and answer text goes to ElevenLabs for playback. Avoid personal details.</p><button id="cancelVoice" type="button">Cancel</button><button id="begin" type="button">Start listening</button></dialog>
-<section id="ideas">
-<small>TRY ASKING</small>
-<button>What documents do I need for a student residence permit?</button>
-<button>Can I convert my Indian licence in Dubai?</button>
-<button>How long is a Golden Visa holder’s work permit valid?</button>
-</section>
-<footer>Answers use saved documents and reviewed guides. Questions and recent follow-ups may go to OpenAI for answers and government web searches. Check current rules with the issuing authority. Playback sends answer text to ElevenLabs. Keep personal details out of chat.</footer>
-</main>
+<div id="root"></div>
+<dialog id="consent"><h2>Talk to Navigator</h2><p>Ask a question, pause, then listen. The microphone restarts after each answer until you end voice chat.</p><p>Your browser may send speech to its recognition service. The transcript goes to this demo and answer text may go to ElevenLabs if enabled. Avoid personal details.</p><button id="cancelVoice" type="button">Cancel</button><button id="begin" type="button">Start listening</button></dialog>
 </body></html>

@@ -39,12 +39,14 @@ def remember(answer):
 
 
 def render(text):
+    if os.getenv("NAVIGATOR_FREE")=="1":raise HTTPException(503, "Use device speech")
     if blocked(text):
         raise HTTPException(403)
+    text=re.sub(r'AED\s*([0-9,]+(?:\.\d+)?)',lambda m:m[1].replace(',','')+' dirhams',text)
     key, voice = config()
     if key and re.fullmatch(r"[A-Za-z0-9]{10,50}", voice) and reserve("voice",len(text)):
         req = Request("https://api.elevenlabs.io/v1/text-to-speech/"+voice,
-                      data=json.dumps({"text":text,"model_id":"eleven_flash_v2_5"}).encode(),
+                      data=json.dumps({"text":text,"model_id":"eleven_flash_v2_5","apply_text_normalization":"on"}).encode(),
                       headers={"Content-Type":"application/json","xi-api-key":key,"Accept":"audio/mpeg"})
         try:
             with provider_open(req, timeout=12) as r:

@@ -17,9 +17,10 @@ def test_budget(tmp_path,monkeypatch):
     assert not reserve('voice',6001,tmp_path)
 
 def test_rate():
-    for queue in calls.values():
+    for kind,queue in calls.items():
         queue.clear()
-        assert all(allowed('ask' if queue is calls['ask'] else 'speech','a',0) for _ in range(6))
+        assert all(allowed(kind,'a',0) for _ in range(6))
+    assert not allowed('feedback','a',1)
     assert not allowed('ask','a',1)
     assert allowed('ask','b',1)
     assert not allowed('speech','a',1)

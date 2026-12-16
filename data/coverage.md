@@ -9,10 +9,10 @@ GDRFA_renewal_residency_property | 6 | 8 | ICP residence visa renewal real estat
 GDRFA_renewal_residency_uae_national | 6 | 8 | ICP residence visa renewal family of UAE or GCC citizen
 GDRFA_renewal_residency_work | 6 | 9 | ICP residence visa renewal employment free zone private government
 GDRFA_residence_permit_family | 4 | 5 | GDRFA residence permit family
-GDRFA_residence_permit_owner | 4 | 7 | GDRFA residence permit owner
+GDRFA_residence_permit_owner | 4 | 6 | GDRFA residence permit owner
 GDRFA_residence_permit_private_sector | 3 | 4 | GDRFA residence permit private sector
 GDRFA_residence_permit_student | 4 | 5 | GDRFA residence permit student
-GDRFA_virtual_work_residence | 4 | 6 | GDRFA virtual work residence
+GDRFA_virtual_work_residence | 4 | 5 | GDRFA virtual work residence
 ICP_visa_status_change | 3 | 4 | GDRFA change visa status adjustment
 MOHRE_work_permit_golden_visa | 7 | 9 | MOHRE work permit golden visa
 MOHRE_work_permit_mission | 7 | 11 | MOHRE work permit mission

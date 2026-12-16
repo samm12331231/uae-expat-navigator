@@ -46,7 +46,7 @@ def sensitive(value):
         return True
     cfg=Path.home()/'.config/uae-expat-navigator/voice.env'
     values=dotenv_values(cfg,interpolate=False) if cfg.exists() else {}
-    return any(key and key in str(value) for name in ('OPENAI_API_KEY','ELEVENLABS_API_KEY','NAVIGATOR_DEMO_PATH')
+    return any(key and key in str(value) for name in ('GROQ_API_KEY','COHERE_API_KEY','OPENAI_API_KEY','ELEVENLABS_API_KEY','NAVIGATOR_DEMO_PATH')
                for key in (os.getenv(name),values.get(name)))
 
 def safe_result(result):
@@ -68,11 +68,12 @@ provider_open = build_opener(NoRedirect()).open
 
 def reserve(service,amount=1,root=None):
     """Fail closed on accounting errors. Reserve before initiating paid I/O."""
+    if os.getenv("NAVIGATOR_FREE")=="1" and service in ("openai","voice"):return False
     try:
         folder=root or Path.home()/'.config/uae-expat-navigator'
         folder.mkdir(mode=0o700,parents=True,exist_ok=True)
         limit=int(os.getenv('NAVIGATOR_'+service.upper()+'_DAILY',
-                            '40' if service=='openai' else '6000'))
+                            {'openai':'40','cohere':'25','groq':'100'}.get(service,'6000')))
         day=datetime.now(ZoneInfo('Asia/Dubai')).date().isoformat()
         db=sqlite3.connect(folder/'usage.sqlite',isolation_level=None)
         try:
