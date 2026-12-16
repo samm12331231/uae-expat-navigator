@@ -2,7 +2,7 @@
 import re
 from decimal import Decimal
 from backend.services import GOLD, STUDENT, TEMP, RENEW
-from backend.guides import RTA, EXCHANGE
+from backend.guides import RTA, EXCHANGE, pdf, reply
 
 TRACK='https://u.ae/en/information-and-services/visa-and-emirates-id/Apply-and-track-visa/track-visa-application-and-validity'
 FAMILY='https://gdrfad.gov.ae/en/services/bf409606-56e2-11ea-0320-0050569629e8'
@@ -43,6 +43,13 @@ def procedure(question,previous):
     q=question.lower().strip()
     has=lambda pattern:re.search(pattern,q)
     outside=has(OTHER)
+    if has('mission work permit|تصريح عمل مهمة') and has('condition|requirement|employer must|شروط') and not has('fee|duration|document|رسوم|مدة|مستند'):
+        name='MOHRE_work_permit_mission'
+        if has('تصريح'):
+            body='يجب أن يكون ترخيص المنشأة سارياً وألا تكون عليها مخالفات توقف نشاطها. يقدّم الطلب المفوّض بالتوقيع. يجب ألا يقل عمر العامل عن 18 سنة وألا يكون لديه تصريح عمل سارٍ. يجب أن تتوافق المهنة مع نشاط المنشأة وأن يستوفي العامل متطلبات الترخيص إذا كانت المهنة تتطلب ذلك. [1]'
+        else:
+            body='The establishment needs a valid licence and no violations that suspend its operations. Its authorised signatory must apply. The worker must be at least 18, have no active work permit and work in an occupation compatible with the establishment’s activities. Professional licensing requirements apply where the occupation requires them. [1]'
+        return reply(name,body,pdf(name,2))
     if has('licen[cs]e|driving|قيادة') and outside:
         if has('abu dhabi|أبوظبي|أبو ظبي'):
             return answer('ad','For Abu Dhabi, check the driver licensing services through Abu Dhabi Mobility and TAMM. Confirm the vehicle category and issuing country there.')

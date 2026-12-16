@@ -22,9 +22,10 @@ def guide(question):
     doc=has(r'documents?|papers|bring|checklist|requirements?|need to submit')
     cost=has(r'fees?|cost|price|how much|charges?|expensive')
     duration=has('how long|duration|validity|valid for|how many years|expire')
-    follow=has(r'what about|how|what if|where|can i|then|next|fail|theory|road test|classes|lessons|translation|expired|eligib|sponsor|salary|guarantor|income|steps|again') or doc or cost or duration
+    follow=has(r'fail|theory|road test|classes|lessons|translation|expired|eligib|sponsor|salary|guarantor|income|steps|again|eye test|register|apply|book|retake|pass the test|what next|where do i go') or doc or cost or duration
     driving=has(r'driv|licen[cs]e|\bdl\b|golden chance|road test|traffic file|rta test')
     country=origin(q,prev)
+    follow=follow or bool(origin(q,""))
     if prev.startswith('driving') and not re.search(r'visa|work|permit|residen|employ|salary|job|family|student|property|golden chance|licen|driv|road test',q) and not (follow or norm(q.strip(' .?!')) in NAMES):
         return
     if prev.startswith('driving') and (follow or country or driving) and not has(r'visa(?!.*licen)|work permit|student|residence permit|family|salary|property|insurance|job|employ'):

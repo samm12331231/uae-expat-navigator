@@ -1,4 +1,6 @@
 import asyncio
+import re
+import unicodedata
 import hashlib,json
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -67,11 +69,19 @@ class AskResponse(BaseModel):
     actions: list = Field(default_factory=list)
 
 
+def unrelated(text):
+    text=unicodedata.normalize("NFKC",text).casefold()
+    return bool(re.search(r"\b(?:python|javascript|sql|pandas|excel|programming|coding)\b.{0,120}\b(?:duplicates?|rows?|arrays?|code|function|script|loops?)\b|\b(?:find|remove|identify|detect|count)\b.{0,35}\bduplicates?\b.{0,35}\b(?:rows?|columns?|list|array|spreadsheet|dataframe)\b|\b(?:write|generate|debug|explain) (?:me )?(?:a |some )?(?:python|javascript|sql|code|poem|recipe)\b",text,re.S))
+
 @app.post("/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
-    if any(len(x)>380 or sensitive(x) for x in req.history) or sensitive(req.question) or sensitive(req.previous):
+    if any(len(x)>380 for x in req.history) or sensitive(req.question) or sensitive(req.previous):
+
         LOG.warning("navigator block=input")
         return DENIED
+    req.history=[x for x in req.history if not sensitive(x) and not unrelated(x)]
+    if unrelated(req.question):
+        return dict(DENIED,answer="I can help with UAE procedures such as driving tests, visas and work permits. That question is outside my scope.")
     if req.previous not in TOPICS:
         req.previous=""
     try:
