@@ -4,6 +4,8 @@ A voice-enabled assistant for UAE public services. Ask about driving licences, w
 
 ![UAE Expat Navigator chat interface](preview.png)
 
+![Navigator answer with citations and official service links](answer.png)
+
 ## Try a conversation
 
 > Can I convert my Pakistani driving licence in Dubai?

@@ -5,6 +5,7 @@ import re
 import time
 from collections import deque
 from fastapi import FastAPI, Request, Response
+from starlette.middleware.cors import CORSMiddleware
 from backend.main import app as navigator
 from backend.security import LOG
 
@@ -13,6 +14,7 @@ public=not token and os.getenv("NAVIGATOR_FREE")=="1"
 if (not public and not re.fullmatch(r'[A-Za-z0-9_-]{22,}',token)) or os.getenv('NAVIGATOR_MODE','local')!='local':
     raise RuntimeError('Use a private random invite and local retrieval.')
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=navigator.router.lifespan_context)
+static_origin="https://navigator-uae.onrender.com"
 calls={'ask':deque(),'speech':deque(),'feedback':deque()}
 busy=set()
 
@@ -40,7 +42,7 @@ async def limits(request: Request, call_next):
     if kind in calls:
         if request.method!='POST':
             return Response(status_code=405)
-        if request.headers.get('sec-fetch-site') in ('cross-site','same-site'):
+        if request.headers.get('sec-fetch-site') in ('cross-site','same-site') and not (public and request.headers.get('origin')==static_origin):
             return Response(status_code=403)
         size=request.headers.get('content-length','')
         if not re.fullmatch('[0-9]{1,4}',size) or int(size)>5000:
@@ -61,4 +63,7 @@ async def limits(request: Request, call_next):
     finally:
         busy.discard(kind)
 
+if public:
+    app.add_middleware(CORSMiddleware,allow_origins=[static_origin],
+                       allow_methods=["GET","POST"],allow_headers=["Content-Type"])
 app.mount("/"+token,navigator)

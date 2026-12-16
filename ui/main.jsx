@@ -1,3 +1,4 @@
+import { endpoint } from '../frontend/api.js';
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {AssistantRuntimeProvider, ThreadPrimitive, useLocalRuntime, useAuiState} from '@assistant-ui/react';
@@ -32,7 +33,7 @@ const adapter={
     const previous=messages.findLast(m=>m.metadata?.custom?.data?.topic)?.metadata.custom.data.topic || '';
     const question=questions.pop();
     try{
-      const response=await fetch('ask/stream',{
+      const response=await fetch(endpoint('ask/stream'),{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({question,previous,history:questions.slice(-3)}),
         signal:AbortSignal.any([abortSignal,AbortSignal.timeout(95000)])
@@ -84,7 +85,7 @@ function Sources(){
   </dialog>
 }
 
-function Ideas({ask}){
+function Ideas({ask,ready}){
   const [filter,setFilter]=useState('All');
   const choices=filter==='All'?prompts.slice(0,4):prompts.filter(p=>p[0]===filter);
   return <section className="ideas">
@@ -94,7 +95,7 @@ function Ideas({ask}){
     <div className="grid gap-3 sm:grid-cols-2">
       {choices.map(([category,tag,title])=>{
         const Icon=icons[category];
-        return <button className="prompt" key={title} onClick={()=>ask(title)}>
+        return <button className="prompt" key={title} onClick={()=>{if(ready)ask(title);else{by('q').value=title;by('q').focus()}}}>
           <span className="flex items-center gap-2"><Icon/>{tag}<ArrowUpRight className="ml-auto"/></span>{title}
         </button>
       })}
@@ -115,7 +116,7 @@ function citation(source,index){
       label=({'rta.ae':'RTA Dubai','excellencedriving.com':'Excellence Driving','u.ae':'u.ae','gdrfad.gov.ae':'GDRFA'})[host]||host.split('.')[0].toUpperCase();
     }catch{return null}
   }else if(/^[a-z0-9_-]+\.pdf$/i.test(file)){
-    href='documents/'+file+'#page='+Number(source.page||1);
+    href=endpoint('documents/'+file+'#page='+Number(source.page||1));
     label=file.includes('renewal_residency')?'ICP':file.includes('visa_status_change')?'GDRFA':file.split('_')[0];
   }else return null;
   return {label,href,title:file,index:index+1,excerpt:source.excerpt};
@@ -139,12 +140,12 @@ function Answer({message}){
   async function rate(v){
     setVote('saving');
     try{
-      const resp=await fetch('feedback?event='+v,{method:'POST',body:'{}',signal:AbortSignal.timeout(5000)});
+      const resp=await fetch(endpoint('feedback?event='+v),{method:'POST',body:'{}',signal:AbortSignal.timeout(5000)});
       if(!resp.ok || !(await resp.json()).ok)throw Error();
       setVote('saved');
     }catch{setVote('failed')}
   }
-  const track=event=>navigator.sendBeacon?.('feedback?event='+event,'{}');
+  const track=event=>navigator.sendBeacon?.(endpoint('feedback?event='+event),'{}');
   const [copy,setCopy]=useState('Copy');
   useEffect(()=>{
     if(data?.audio_id && voice.enabled)voice.play(data,listen.current);
@@ -190,21 +191,47 @@ function Message(){
 function Chat({runtime}){
   const busy=useAuiState(s=>s.thread.isRunning);
   const count=useAuiState(s=>s.thread.messages.length);
-  const [offline,setOffline]=useState(false);
+  const [connection,setConnection]=useState(navigator.onLine?'starting':'offline');
   useEffect(()=>{
     voice.bind();
-    const down=()=>setOffline(true);
-    const check=()=>fetch('health',{cache:'no-store'}).then(r=>setOffline(!navigator.onLine||!r.ok)).catch(down);
+    let stopped=false, timer, active;
+    const down=()=>{
+      clearTimeout(timer);
+      active?.abort();
+      setConnection('offline');
+    };
+    async function connect(){
+      clearTimeout(timer);
+      active?.abort();
+      if(!navigator.onLine){down();return}
+      setConnection('starting');
+      const controller=new AbortController();
+      active=controller;
+      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);
+      try{
+        const r=await fetch(endpoint('health'),{cache:'no-store',signal});
+        if(r.ok && (await r.json()).status==='ok'){
+          if(!stopped && !controller.signal.aborted)setConnection('ready');
+          return;
+        }
+      }catch{}
+      if(!stopped && !controller.signal.aborted)timer=setTimeout(connect,3000);
+    }
     window.addEventListener('offline',down);
-    window.addEventListener('online',check);
-    check();
-    return ()=>{window.removeEventListener('offline',down);window.removeEventListener('online',check)};
-
+    window.addEventListener('online',connect);
+    connect();
+    return ()=>{
+      stopped=true;
+      active?.abort();
+      clearTimeout(timer);
+      window.removeEventListener('offline',down);
+      window.removeEventListener('online',connect);
+    };
   },[]);
   useEffect(()=>{if(busy)document.querySelectorAll('.question')[Math.ceil(count/2)-1]?.scrollIntoView({block:'start'})},[busy,count]);
   function ask(value){
     const question=value.trim();
-    if(!question||busy||!navigator.onLine)return;
+    if(!question||busy||connection!=='ready')return;
     voice.pause();
     by('q').value='';
     runtime.thread.append(question);
@@ -228,16 +255,17 @@ function Chat({runtime}){
             onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask(e.currentTarget.value)}}}/>
           <div className="controls flex items-center gap-2">
             <span className="hint"><CornerDownLeft/> Enter to send</span>
-            <button type="button" id="talk" aria-pressed="false"><AudioLines/><span id="talkLabel">Voice chat</span></button>
-            <button id="send" aria-label={busy?'Stop':'Send question'}>{busy?<Square/>:<ArrowUp/>}</button>
+            <button type="button" id="talk" disabled={connection!=='ready'} aria-pressed="false"><AudioLines/><span id="talkLabel">Voice chat</span></button>
+            <button id="send" disabled={!busy&&connection!=='ready'} aria-label={busy?'Stop':'Send question'}>{busy?<Square/>:<ArrowUp/>}</button>
           </div>
           <div id="notice" role="status" hidden/>
-          {offline&&<p role="alert">Navigator is offline. Check your connection.</p>}
+          {connection==='starting'&&<div className="startup" role="status"><LoaderCircle aria-hidden="true"/><div><strong>Starting Navigator…</strong><span>You can start typing while we connect.</span></div></div>}
+          {connection==='offline'&&<p role="alert">Navigator is offline. Check your connection.</p>}
         </form>
       </div>
       {!count&&<>
         <div className="trust"><Landmark/>Grounded in: {Object.keys(portals).map(id=><a href={portals[id][1]} key={id} target="_blank" rel="noreferrer">{id}</a>)}</div>
-        <Ideas ask={ask}/>
+        <Ideas ask={ask} ready={connection==='ready'}/>
       </>}
       <footer>Independent guide · Check current rules with the issuing authority.<br/>Optional providers include OpenAI, Groq and Cohere for questions or excerpts. Playback may use ElevenLabs. Avoid personal details.</footer>
     </main>

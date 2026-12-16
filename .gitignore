@@ -11,3 +11,7 @@ data/*.sqlite*
 ui/node_modules/
 
 data/e5/
+
+.DS_Store
+
+static-dist/

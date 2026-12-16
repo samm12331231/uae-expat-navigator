@@ -107,3 +107,9 @@ details{font-size:13px;color:var(--muted);margin:14px 0}
 
 #composer [role=alert]{font-size:14px;color:#9f3315;padding:6px 0}
 .actions{flex-wrap:wrap}
+
+.startup{display:flex;align-items:center;gap:10px;padding:8px 4px;color:var(--green);font-size:14px}
+.startup svg{width:17px;height:17px;flex:none;animation:spin 1.3s linear infinite}
+.startup span{display:block;color:#475569;font-size:13px}
+#composer button:disabled{opacity:.48;cursor:default}
+@media(prefers-reduced-motion:reduce){.startup svg{animation:none}}

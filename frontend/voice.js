@@ -1,3 +1,4 @@
+import { endpoint } from './api.js';
 'use strict';
 export const voice=(()=>{
  const by=id=>document.getElementById(id);
@@ -58,7 +59,7 @@ export const voice=(()=>{
   try{
    if(data.device_voice)return fallback();
    request=new AbortController();
-   const response=await fetch('speech/'+encodeURIComponent(data.audio_id),{method:'POST',body:'{}',signal:request.signal});
+   const response=await fetch(endpoint('speech/'+encodeURIComponent(data.audio_id)),{method:'POST',body:'{}',signal:request.signal});
    if(!response.ok)throw Error();
    const blob=await response.blob();
    if(seq!==id)return;
