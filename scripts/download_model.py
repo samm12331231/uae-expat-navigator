@@ -19,3 +19,19 @@ for remote,name,digest in [
         copyfileobj(response,out)
     if not verified(tmp):raise SystemExit('Unexpected checksum for '+name)
     tmp.replace(path)
+
+# Preserve the E5 unigram vocabulary, IDs and normalization in a compact
+# SentencePiece file. Avoid deserializing tokenizer.json on the free instance.
+import base64
+import json
+from sentencepiece import sentencepiece_model_pb2 as sp
+config=json.loads((root/'tokenizer.json').read_text())
+model=sp.ModelProto()
+model.normalizer_spec.precompiled_charsmap=base64.b64decode(
+    config['normalizer']['normalizers'][0]['precompiled_charsmap'])
+vocab=config['model']['vocab']
+model.trainer_spec.CopyFrom(sp.TrainerSpec(
+    vocab_size=len(vocab),bos_id=0,pad_id=1,eos_id=2,unk_id=3))
+for i,(piece,score) in enumerate(vocab):
+    model.pieces.add(piece=piece,score=score,type=2 if i==3 else 3 if i<3 or piece=='<mask>' else 1)
+(root/'e5.model').write_bytes(model.SerializeToString())

@@ -85,8 +85,8 @@ Run `python -m backend.benchmark` with the index built. This synthetic tuning se
 
 | Language | Queries | Top 1 | MRR@10 | nDCG@10 | Recall@50 | Median |
 |---|---:|---:|---:|---:|---:|---:|
-| English | 100 | 80% | 0.841 | 0.871 | 100% | 11.6 ms |
-| Arabic | 100 | 90% | 0.936 | 0.952 | 100% | 11.7 ms |
+| English | 100 | 80% | 0.847 | 0.881 | 100% | 13.6 ms |
+| Arabic | 100 | 86% | 0.914 | 0.936 | 100% | 13.8 ms |
 
 These results measure page retrieval on known examples. Answer faithfulness, unseen questions and live latency require separate tests. The optional `--cascade` benchmark uses a Cohere key and consumes provider quota. It was excluded from this table.
 
