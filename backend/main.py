@@ -67,6 +67,7 @@ class AskResponse(BaseModel):
     audio_id: str
     topic: str = ""
     actions: list = Field(default_factory=list)
+    device_voice: bool = False
 
 
 def unrelated(text):
@@ -92,7 +93,7 @@ async def ask(req: AskRequest):
             return DENIED
         if not out["sources"]:
             await asyncio.to_thread(count,"zero_sources")
-        return dict(**out,actions=destinations(req.question,req.previous,result),audio_id=remember(out["answer"]),tool_calls={})
+        return dict(**out,device_voice=os.getenv("NAVIGATOR_FREE")=="1",actions=destinations(req.question,req.previous,result),audio_id=remember(out["answer"]),tool_calls={})
     except Exception as exc:
         raise HTTPException(status_code=500, detail="The assistant is unavailable.") from exc
 
@@ -104,7 +105,7 @@ async def streamed(req:AskRequest):
 
 @app.post("/feedback")
 def feedback(event:Literal["up","down","citation","action"]):
-    count(event)
+    if not count(event):raise HTTPException(503,"Feedback unavailable")
     return {"ok":True}
 
 @app.get("/health")

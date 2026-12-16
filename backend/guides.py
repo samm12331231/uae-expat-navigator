@@ -95,7 +95,7 @@ def guide(question):
     if name.endswith('overseas') and has('contract|type of employment|employment types|job sharing'):
         return card('MOHRE lists full-time, part-time, temporary, flexible and remote work, plus job sharing, for the overseas work permit.',3)
     if name.startswith('MOHRE'):
-        if doc:
+        if doc or ('golden' in name and has('need for a work permit')):
             common='Prepare a colour photo with a white background and the official MOHRE offer signed by both parties. '
             extra='Include a valid passport and residence permit copy.' if 'golden' in name else 'Include a passport copy valid for at least six months.'
             return card(common+extra+' Check any qualification and professional licence requirements for the job.',5)

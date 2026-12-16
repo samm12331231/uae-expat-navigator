@@ -33,6 +33,8 @@ def blocked(value):
     text = ''.join(c for c in text if unicodedata.category(c) != 'Cf')
     # GDRFA public service identifiers are UUIDs. Keep scanning the rest of each URL.
     text=re.sub(r'(https://(?:www\.)?gdrfad\.gov\.ae/(?:en|ar)/services/)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}(?=[/?#\s"]|$)',r'\1service',text,flags=re.I)
+    from backend.services import STUDENT
+    text=text.replace(STUDENT, "student-service")
     return bool(BLOCK.search(text))
 
 def quarantine(text):

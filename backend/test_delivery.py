@@ -40,3 +40,16 @@ def test_scope_and_history(monkeypatch):
         assert client.post('/ask',json=dict(question=blocked)).json()['answer']==REFUSAL
         data=client.post('/ask',json=dict(history=[blocked],question='What conditions must an employer meet for a mission work permit?')).json()
         assert 'authorised signatory' in data['answer'] and data['sources'][0]['page']==2
+
+def test_student_card_and_golden_documents(monkeypatch):
+    from backend.security import safe_result
+    from backend.services import quick
+    student=quick('can a student work on a training permit?')
+    assert safe_result(student)
+    student['source_documents'][0]['url']+='?secret=sk-'+'X'*40
+    assert not safe_result(student)
+    with TestClient(app) as client:
+        result=client.post('/ask',json={'question':'What does a Golden Visa holder need for a work permit?'}).json()
+        assert 'passport' in result['answer'] and result['sources'][0]['page']==5
+        monkeypatch.setattr('backend.main.count',lambda event: False)
+        assert client.post('/feedback?event=up').status_code==503

@@ -136,6 +136,14 @@ function Answer({message}){
   const data=message.metadata?.custom?.data;
   const listen=useRef(null);
   const [vote,setVote]=useState('');
+  async function rate(v){
+    setVote('saving');
+    try{
+      const resp=await fetch('feedback?event='+v,{method:'POST',body:'{}',signal:AbortSignal.timeout(5000)});
+      if(!resp.ok || !(await resp.json()).ok)throw Error();
+      setVote('saved');
+    }catch{setVote('failed')}
+  }
   const track=event=>navigator.sendBeacon?.('feedback?event='+event,'{}');
   const [copy,setCopy]=useState('Copy');
   useEffect(()=>{
@@ -164,7 +172,7 @@ function Answer({message}){
       <button ref={listen} onClick={()=>voice.play(data,listen.current)}>▷ Listen</button>
       <button onClick={async()=>{try{await navigator.clipboard.writeText(raw);setCopy('Copied')}catch{setCopy('Select text to copy')}}}><Copy/>{copy}</button>
     </div>}
-    {data&&<div className="actions flex items-center gap-3 text-sm" aria-live="polite">{vote?'Thanks for your feedback.':<>Was this helpful?{['up','down'].map(v=><button key={v} onClick={()=>{track(v);setVote(v)}}>{v==='up'?'Yes':'No'}</button>)}</>}</div>}
+    {data&&<div className="actions flex items-center gap-3 text-sm" aria-live="polite">{vote==='saved'?'Thanks for your feedback.':vote==='saving'?'Saving…':<>{vote==='failed'?'Feedback not saved. Try again?':'Was this helpful?'}{['up','down'].map(v=><button key={v} onClick={()=>rate(v)}>{v==='up'?'Yes':'No'}</button>)}</>}</div>}
     {last && refs.length>0 && <div className="follow flex flex-wrap gap-2">
       {(data.topic?.startsWith('driving ') && raw.includes('Golden Chance')
         ? ['What documents should I bring?', 'What if I fail the road test?']
@@ -185,12 +193,18 @@ function Chat({runtime}){
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     voice.bind();
-    fetch('health').then(r=>setOffline(!r.ok)).catch(()=>setOffline(true));
+    const down=()=>setOffline(true);
+    const check=()=>fetch('health',{cache:'no-store'}).then(r=>setOffline(!navigator.onLine||!r.ok)).catch(down);
+    window.addEventListener('offline',down);
+    window.addEventListener('online',check);
+    check();
+    return ()=>{window.removeEventListener('offline',down);window.removeEventListener('online',check)};
+
   },[]);
   useEffect(()=>{if(busy)document.querySelectorAll('.question')[Math.ceil(count/2)-1]?.scrollIntoView({block:'start'})},[busy,count]);
   function ask(value){
     const question=value.trim();
-    if(!question||busy)return;
+    if(!question||busy||!navigator.onLine)return;
     voice.pause();
     by('q').value='';
     runtime.thread.append(question);

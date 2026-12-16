@@ -56,6 +56,7 @@ export const voice=(()=>{
    notice('Speaking · Device voice');speechSynthesis.speak(line);
   };
   try{
+   if(data.device_voice)return fallback();
    request=new AbortController();
    const response=await fetch('speech/'+encodeURIComponent(data.audio_id),{method:'POST',body:'{}',signal:request.signal});
    if(!response.ok)throw Error();

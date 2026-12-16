@@ -101,6 +101,9 @@ details{font-size:13px;color:var(--muted);margin:14px 0}
 .prose ul li{display:flex;align-items:baseline;gap:9px}
 .prose ul li:before{content:'';width:12px;height:12px;flex:none;border:1.5px solid #6b9589;border-radius:3px}
 @media(max-width:360px){.brand{font-size:14px}header{padding:0 8px}header button{padding:0 5px}}
-.portal{display:grid;gap:4px;padding:15px 18px;margin:16px 0;border:1px solid #b4dace;border-radius:14px;background:#effaf6;color:#064e3b;text-decoration:none}
-.portal span{font-size:14px;color:#36564c}
-.portal:hover,.portal:focus-visible{border-color:#047857;background:#e3f6ed}
+.response .portal{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:15px 18px;margin:16px 0;border:1px solid #b4dace;border-radius:14px;background:#effaf6;color:#064e3b;text-decoration:none}
+.response .portal span{font-size:14px;color:#36564c}
+.response .portal:hover,.response .portal:focus-visible{border-color:#047857;background:#e3f6ed}
+
+#composer [role=alert]{font-size:14px;color:#9f3315;padding:6px 0}
+.actions{flex-wrap:wrap}

@@ -18,7 +18,8 @@ def count(kind):
             db.execute('INSERT INTO counts VALUES (?,?,1) ON CONFLICT(day,event) DO UPDATE SET n=n+1',
                        (datetime.now(timezone.utc).date().isoformat(),kind))
     except (OSError,sqlite3.Error):
-        pass
+        return False
+    return True
 
 def frame(kind,**fields):
     return 'data: '+json.dumps(dict(type=kind,**fields),ensure_ascii=False)+'\n\n'
