@@ -53,7 +53,7 @@ def openai(payload,provider="openai"):
     model=os.getenv("OPENAI_MODEL","gpt-4.1-mini")
     if provider=="groq":
         key=os.getenv("GROQ_API_KEY")
-        model=os.getenv("GROQ_MODEL","llama-3.3-70b-versatile")
+        model=os.getenv("GROQ_MODEL","openai/gpt-oss-20b")
         url="https://api.groq.com/openai/v1/chat/completions"
     if not key or not reserve(provider):
         return
@@ -62,8 +62,13 @@ def openai(payload,provider="openai"):
               messages=[dict(role="system",content=payload["system"]+' Return a JSON object with answer (string) and source (integer).'),
                         dict(role="user",content=payload["prompt"])])
     if provider=="openai":data["store"]=False
+    if provider=="groq":
+        data.update(stream=False,max_completion_tokens=1024)
+        if model.startswith("openai/gpt-oss-"):
+            data["reasoning_effort"]="low"
+        data["messages"][0]["content"]+=" Reply in the language of the current question. The answer must be a complete sentence or steps. Use only the source field for the zero-based citation index."
     req=Request(url,data=json.dumps(data).encode(),
-                headers={"Content-Type":"application/json","Authorization":"Bearer "+key.strip()})
+                headers={"Content-Type":"application/json","User-Agent":"UAE-Expat-Navigator/1.0","Authorization":"Bearer "+key.strip()})
     with provider_open(req,timeout=9) as reply:
         if data["stream"]:return read_stream(reply)
         return json.loads(json.load(reply)["choices"][0]["message"]["content"])
@@ -136,7 +141,9 @@ answer first, then a numbered list if needed. No markdown headings or preamble."
             try:
                 result=openai(payload,"groq")
                 if result:return grounded(result,docs)
-            except (OSError,ValueError,KeyError,IndexError,TypeError):pass
+            except (OSError,ValueError,KeyError,IndexError,TypeError,AttributeError) as exc:
+                from backend.security import LOG
+                LOG.warning("navigator groq failure=%s status=%s", type(exc).__name__,getattr(exc,"code",0))
         if os.getenv("NAVIGATOR_FREE"):
             return dict(answer="I found a related document. Open the passage below to check the exact requirements. [1]",source_documents=docs[:1],tool_calls={})
         port = int(os.getenv("OLLAMA_PORT","11434"))
